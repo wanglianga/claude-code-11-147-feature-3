@@ -98,3 +98,47 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .small { font-size: 12px; color: #666; }
 hr.sep { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+
+/* ---------- 模式切换 ---------- */
+.mode-switch { display: inline-flex; border: 1px solid #55606c; border-radius: 5px; overflow: hidden; margin-right: 6px; }
+.mode-switch button {
+  border: none; border-radius: 0; background: #39434f; color: #cfd8e0; padding: 4px 12px; font-size: 13px;
+}
+.mode-switch button:hover { background: #46525f; }
+.mode-switch button.mode-active { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- 单箱吊移预演 ---------- */
+.lift-workspace { min-height: 0; }
+.lift-viewport { min-height: 420px; }
+.lift-panel { width: 420px; }
+.lift-tabs button { font-size: 13px; }
+.step-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
+.step-row {
+  display: grid; grid-template-columns: 72px 1fr auto auto; gap: 6px; align-items: center;
+  width: 100%; border: none; border-bottom: 1px solid #eef1f4; border-radius: 0;
+  padding: 4px 8px; font-size: 12px; text-align: left; background: #fff;
+}
+.step-row:last-child { border-bottom: none; }
+.step-row:hover { background: #eef3fb; }
+.step-row.selected { background: #e7f0fe; box-shadow: inset 3px 0 0 var(--accent); }
+.step-row.tight span:last-child { color: var(--danger); font-weight: 600; }
+.step-detail {
+  margin-top: 6px; padding: 8px; background: #f7f9fb; border: 1px solid var(--border);
+  border-radius: 6px; font-size: 12px;
+}
+.rej-row {
+  width: 100%; text-align: left; font-size: 12px; padding: 5px 8px; margin-bottom: 4px;
+  border-left: 3px solid var(--danger); background: #fff5f5; border-radius: 0 4px 4px 0;
+}
+.rej-row:hover { background: #ffe9e9; }
+.obstacle-row {
+  display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-bottom: 1px solid #eee; font-size: 12px;
+}
+.obstacle-row .obs-check { display: flex; align-items: center; gap: 3px; flex: none; color: #555; }
+.obstacle-row .meta { flex: 1; min-width: 0; }
+.obstacle-row .meta .sub { font-size: 11px; color: #777; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.replay-report {
+  background: #26303a; color: #d7e3ee; padding: 10px; border-radius: 6px; font-size: 12px;
+  white-space: pre-wrap; word-break: break-all; max-height: 360px; overflow-y: auto; margin: 0;
+  font-family: ui-monospace, Consolas, monospace;
+}

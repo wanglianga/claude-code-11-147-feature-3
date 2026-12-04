@@ -2,8 +2,9 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import AutoLoadPanel from './components/AutoLoadPanel';
 import CargoPanel from './components/CargoPanel';
 import Inspector from './components/Inspector';
+import LiftWorkspace, { LiftLandingPayload } from './components/LiftWorkspace';
 import ProjectPanel from './components/ProjectPanel';
-import TopBar from './components/TopBar';
+import TopBar, { AppMode } from './components/TopBar';
 import ValidationPanel from './components/ValidationPanel';
 import Viewport3D from './components/Viewport3D';
 import {
@@ -30,6 +31,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('inspect');
+  const [mode, setMode] = useState<AppMode>('cargo');
   const [showSupport, setShowSupport] = useState(true);
   const [saveNote, setSaveNote] = useState('尚未保存');
   const initRef = useRef(false);
@@ -169,6 +171,31 @@ export default function App() {
   const previewMove = (cargoId: string, pos: IVec3) =>
     dispatch({ type: 'placement/set', cargoId, patch: { pos }, transient: true });
 
+  // 吊移完整落位：先用当前工程独立全量校验把关，再由 reducer 原子更新草稿与确认记录
+  const handleLiftLand = (payload: LiftLandingPayload): { ok: boolean; error?: string } => {
+    const orientation = payload.orientation === 'FIXED' ? 'XYZ' : payload.orientation;
+    const nextDraft = project.draft.some((pl) => pl.cargoId === payload.cargoId)
+      ? project.draft.map((pl) =>
+          pl.cargoId === payload.cargoId
+            ? { ...pl, pos: [...payload.pos] as IVec3, orientation, supportId: payload.supportId }
+            : pl,
+        )
+      : [
+          ...project.draft,
+          { cargoId: payload.cargoId, pos: [...payload.pos] as IVec3, orientation, supportId: payload.supportId },
+        ];
+    const check = validateProject(project.container, project.cargo, nextDraft);
+    if (!check.ok) return { ok: false, error: check.violations.slice(0, 3).map((v) => v.message).join('；') };
+    dispatch({
+      type: 'lift/confirm-landing',
+      cargoId: payload.cargoId,
+      pos: payload.pos,
+      orientation,
+      supportId: payload.supportId,
+    });
+    return { ok: true };
+  };
+
   return (
     <div className="app">
       <TopBar
@@ -183,7 +210,12 @@ export default function App() {
         onDeleteProject={() => void removeProject()}
         onUndo={() => dispatch({ type: 'undo' })}
         onRedo={() => dispatch({ type: 'redo' })}
+        mode={mode}
+        onModeChange={setMode}
       />
+      {mode === 'lift' ? (
+        <LiftWorkspace project={project} projectId={projectId} onLandLift={handleLiftLand} />
+      ) : (
       <div className="main">
         <CargoPanel
           cargo={project.cargo}
@@ -246,9 +278,10 @@ export default function App() {
           </div>
         </div>
       </div>
+      )}
       <div className="footer">
-        <span>虚构数据演示 · 不构成真实运输安全依据</span>
-        <span>全部数据仅存于本机浏览器 IndexedDB</span>
+        <span>虚构数据演示 · 装载校验与单箱吊移预演均不构成真实运输/设备安全依据</span>
+        <span>全部数据仅存于本机浏览器（IndexedDB，不可用时降级 localStorage）</span>
       </div>
     </div>
   );

@@ -71,4 +71,22 @@ describe('App 集成流程', () => {
     fireEvent.click(screen.getByRole('button', { name: /撤销/ }));
     await waitFor(() => expect(document.body.textContent).not.toContain('体积相交'));
   }, 30000);
+
+  it('顶栏切换到「单箱吊移预演」：真实 App 接线自动给出 13/0 与 17/2，可切回', async () => {
+    render(<App />);
+    await waitFor(() => expect(document.querySelectorAll('.cargo-row').length).toBe(2));
+
+    fireEvent.click(screen.getByRole('button', { name: /单箱吊移预演/ }));
+    await waitFor(() => expect(screen.getByTestId('summary-shortest').textContent).toContain('13 步'), {
+      timeout: 15000,
+    });
+    expect(screen.getByTestId('summary-shortest').textContent).toContain('余量 0');
+    expect(screen.getByTestId('summary-margin').textContent).toContain('17 步');
+    expect(screen.getByTestId('summary-margin').textContent).toContain('余量 2');
+    // 吊移面板与 WebGL 兜底提示共存（jsdom 无 WebGL）
+    expect(document.body.textContent).toContain('虚构顶吊');
+
+    fireEvent.click(screen.getByRole('button', { name: /^装载编辑/ }));
+    await waitFor(() => expect(document.querySelectorAll('.cargo-row').length).toBe(2));
+  }, 30000);
 });

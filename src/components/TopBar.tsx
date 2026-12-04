@@ -1,6 +1,8 @@
 import { ProjectMeta } from '../db';
 import { ProjectState } from '../types';
 
+export type AppMode = 'cargo' | 'lift';
+
 interface Props {
   project: ProjectState;
   projectId: string | null;
@@ -8,6 +10,8 @@ interface Props {
   canUndo: boolean;
   canRedo: boolean;
   saveNote: string;
+  mode: AppMode;
+  onModeChange: (mode: AppMode) => void;
   onSwitchProject: (id: string) => void;
   onNewProject: () => void;
   onDeleteProject: () => void;
@@ -15,7 +19,7 @@ interface Props {
   onRedo: () => void;
 }
 
-/** 顶栏：工程切换、整笔撤销/重做、版本与资格徽章。 */
+/** 顶栏：模式切换、工程切换、整笔撤销/重做、版本与资格徽章。 */
 export default function TopBar({
   project,
   projectId,
@@ -23,6 +27,8 @@ export default function TopBar({
   canUndo,
   canRedo,
   saveNote,
+  mode,
+  onModeChange,
   onSwitchProject,
   onNewProject,
   onDeleteProject,
@@ -35,6 +41,14 @@ export default function TopBar({
   return (
     <div className="topbar">
       <span className="title">三维装载</span>
+      <div className="mode-switch" role="group" aria-label="工作模式">
+        <button className={mode === 'cargo' ? 'mode-active' : ''} onClick={() => onModeChange('cargo')}>
+          装载编辑
+        </button>
+        <button className={mode === 'lift' ? 'mode-active' : ''} onClick={() => onModeChange('lift')}>
+          单箱吊移预演
+        </button>
+      </div>
       <select value={projectId ?? ''} onChange={(e) => e.target.value && onSwitchProject(e.target.value)}>
         {projectList.map((p) => (
           <option key={p.id} value={p.id}>

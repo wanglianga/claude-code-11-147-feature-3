@@ -2,11 +2,14 @@ import {
   ConfirmedRecord,
   Container,
   CargoItem,
+  IVec3,
+  OrientationKey,
   Placement,
   ProjectState,
   SearchRecord,
   ValidationRecord,
 } from './types';
+import { validateProject } from './validate';
 
 /**
  * 应用状态与整笔撤销：每个可撤销动作把修改前的整个 ProjectState 压入 past，
@@ -33,6 +36,14 @@ export type Action =
   | { type: 'validate/record'; record: ValidationRecord }
   | { type: 'confirm/record'; record: ConfirmedRecord }
   | { type: 'search/record'; record: SearchRecord }
+  /** 吊移预演完整走完全程并确认落位：更新被搬箱摆放（含支承者），独立全量校验通过后刷新确认装载。 */
+  | {
+      type: 'lift/confirm-landing';
+      cargoId: string;
+      pos: IVec3;
+      orientation: OrientationKey;
+      supportId: string | null;
+    }
   | { type: 'undo' }
   | { type: 'redo' };
 
@@ -125,6 +136,43 @@ export function reducer(state: AppState, action: Action): AppState {
         ok: true,
         violationCount: 0,
       } });
+
+    case 'lift/confirm-landing': {
+      // 吊移最终落位才改写装载：更新被搬箱位置/姿态/支承，随后由独立全量校验把关。
+      const exists = p.draft.some((pl) => pl.cargoId === action.cargoId);
+      const draft: Placement[] = exists
+        ? p.draft.map((pl) =>
+            pl.cargoId === action.cargoId
+              ? { ...pl, pos: [...action.pos] as IVec3, orientation: action.orientation, supportId: action.supportId }
+              : pl,
+          )
+        : [...p.draft, {
+            cargoId: action.cargoId,
+            pos: [...action.pos] as IVec3,
+            orientation: action.orientation,
+            supportId: action.supportId,
+          }];
+      const draftVersion = p.draftVersion + 1;
+      const check = validateProject(p.container, p.cargo, draft);
+      if (!check.ok) return state; // 落位几何/支承/载重不合法：拒绝更新确认
+      const confirmedAt = new Date().toISOString();
+      const record: ConfirmedRecord = {
+        cargoVersion: p.cargoVersion,
+        draftVersion,
+        confirmedAt,
+        maxXEnd: check.maxXEnd,
+        maxZEnd: check.maxZEnd,
+        boxCount: draft.length,
+        snapshot: draft.map((pl) => ({ ...pl, pos: [...pl.pos] as IVec3 })),
+      };
+      return commit(state, {
+        ...p,
+        draft,
+        draftVersion,
+        confirmed: record,
+        validation: { cargoVersion: p.cargoVersion, draftVersion, ranAt: confirmedAt, ok: true, violationCount: 0 },
+      });
+    }
 
     case 'search/record':
       return { ...state, project: { ...p, searchRecord: action.record } };
